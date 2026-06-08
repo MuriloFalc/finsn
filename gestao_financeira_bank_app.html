@@ -1,0 +1,927 @@
+
+<h2 class="sr-only">Gestão financeira com duas contas e lançamentos recorrentes</h2>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap');
+:root{--font-sans:'Roboto',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-sans);}
+.wrap{padding:1rem 0;font-family:var(--font-sans);}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;}
+.month-nav{display:flex;align-items:center;gap:10px;}
+.month-title{font-size:18px;font-weight:500;color:var(--color-text-primary);min-width:160px;text-align:center;}
+.nav-btn{background:none;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:6px 12px;cursor:pointer;color:var(--color-text-primary);font-size:13px;}
+.nav-btn:hover{background:var(--color-background-secondary);}
+.save-status{font-size:11px;color:var(--color-text-secondary);display:flex;align-items:center;gap:4px;}
+.save-status.saving{color:#185FA5;}
+.save-status.saved{color:#0F6E56;}
+.save-status.error{color:#993C1D;}
+.summary-top{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;}
+.scard{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.65rem 1rem;}
+.scard-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:3px;}
+.scard-val{font-size:18px;font-weight:500;}
+.val-in{color:#0F6E56;}
+.val-out{color:#993C1D;}
+.val-b{color:#854F0B;}
+.balance-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem;}
+.bal-card{border-radius:var(--border-radius-lg);padding:1rem 1.25rem;border:0.5px solid;}
+.bal-card.a{background:#E6F1FB;border-color:#85B7EB;}
+.bal-card.b{background:#FAEEDA;border-color:#FAC775;}
+.bal-card .bc-label{font-size:11px;font-weight:500;margin-bottom:2px;}
+.bal-card.a .bc-label{color:#0C447C;}
+.bal-card.b .bc-label{color:#633806;}
+.bc-name-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.bc-name-inp{font-size:13px;background:none;border:none;border-bottom:0.5px solid;padding:1px 2px;width:130px;font-family:var(--font-sans);}
+.bal-card.a .bc-name-inp{color:#185FA5;border-color:#85B7EB;}
+.bal-card.b .bc-name-inp{color:#854F0B;border-color:#FAC775;}
+.bc-name-inp:focus{outline:none;}
+.bal-totals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;}
+.bt-item .bt-lbl{font-size:10px;margin-bottom:2px;}
+.bal-card.a .bt-lbl{color:#378ADD;}
+.bal-card.b .bt-lbl{color:#BA7517;}
+.bt-item .bt-val{font-size:14px;font-weight:500;}
+.bal-card.a .bt-val.pos{color:#0C447C;}
+.bal-card.a .bt-val.neg{color:#993C1D;}
+.bal-card.b .bt-val.pos{color:#633806;}
+.bal-card.b .bt-val.neg{color:#993C1D;}
+.bal-saldo{padding-top:8px;border-top:0.5px solid;}
+.bal-card.a .bal-saldo{border-color:#85B7EB;}
+.bal-card.b .bal-saldo{border-color:#FAC775;}
+.bs-lbl{font-size:10px;margin-bottom:3px;}
+.bal-card.a .bs-lbl{color:#378ADD;}
+.bal-card.b .bs-lbl{color:#BA7517;}
+.bs-val{font-size:26px;font-weight:500;}
+.bal-card.a .bs-val{color:#0C447C;}
+.bal-card.b .bs-val{color:#633806;}
+.bs-val.neg{color:#993C1D !important;}
+@media(prefers-color-scheme:dark){
+  .bal-card.a{background:#042C53;border-color:#185FA5;}
+  .bal-card.a .bc-label,.bal-card.a .bt-val.pos,.bal-card.a .bs-val,.bal-card.a .bc-name-inp{color:#B5D4F4;}
+  .bal-card.a .bc-name-inp{border-color:#185FA5;}
+  .bal-card.a .bt-lbl,.bal-card.a .bs-lbl{color:#85B7EB;}
+  .bal-card.a .bal-saldo{border-color:#185FA5;}
+  .bal-card.b{background:#412402;border-color:#BA7517;}
+  .bal-card.b .bc-label,.bal-card.b .bt-val.pos,.bal-card.b .bs-val,.bal-card.b .bc-name-inp{color:#FAC775;}
+  .bal-card.b .bc-name-inp{border-color:#BA7517;}
+  .bal-card.b .bt-lbl,.bal-card.b .bs-lbl{color:#FAC775;}
+  .bal-card.b .bal-saldo{border-color:#BA7517;}
+}
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px;}
+.wd{text-align:center;font-size:11px;font-weight:500;color:var(--color-text-secondary);padding:3px 0;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;}
+.chart-card{position:relative;background:var(--color-background-secondary);border-radius:24px;padding:16px;box-shadow:0 18px 36px rgba(0,0,0,.08);border:1px solid rgba(18,42,80,0.08);}
+.chart-title{font-size:14px;font-weight:600;color:var(--color-text-primary);margin-bottom:12px;}
+.chart-canvas{width:100%;height:260px;display:block;}
+.chart-tooltip{position:absolute;pointer-events:none;top:0;left:0;transform:translate(-50%, -100%);min-width:170px;background:rgba(22,29,51,0.96);color:#fff;padding:10px 12px;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.25);font-size:12px;line-height:1.4;opacity:0;transition:opacity .16s ease,transform .16s ease;}
+.chart-tooltip.visible{opacity:1;}
+.chart-tooltip .tooltip-day{font-weight:700;margin-bottom:6px;}
+.day-cell{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:5px 7px;min-height:72px;cursor:pointer;transition:border-color 0.12s;background:var(--color-background-primary);}
+.day-cell:hover{border-color:var(--color-border-primary);}
+.day-cell.empty{border-color:transparent;background:transparent;cursor:default;}
+.day-cell.today{border-color:#185FA5;}
+.day-cell.has-data{background:var(--color-background-secondary);}
+.day-num{font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:2px;}
+.day-cell.today .day-num{color:#185FA5;}
+.day-in{font-size:10px;color:#0F6E56;}
+.day-out{font-size:10px;color:#993C1D;}
+.day-tra{font-size:10px;color:#185FA5;}
+.day-trb{font-size:10px;color:#854F0B;}
+.day-bal{font-size:10px;font-weight:500;margin-top:3px;border-top:0.5px solid var(--color-border-tertiary);padding-top:2px;}
+.overlay{display:none;position:fixed;inset:0;background:rgba(10,15,30,0.65);backdrop-filter:blur(6px);z-index:100;align-items:center;justify-content:center;padding:16px;}
+.overlay.open{display:flex;}
+.modal{background:rgba(255,255,255,0.98);border-radius:28px;border:1px solid rgba(19,42,80,0.12);padding:1.75rem;width:380px;max-height:86vh;overflow-y:auto;box-shadow:0 24px 80px rgba(12,30,70,0.18);transform:translateY(-10px) scale(0.98);opacity:0;transition:transform .22s ease,opacity .22s ease,box-shadow .22s ease;}
+.overlay.open .modal{transform:translateY(0) scale(1);opacity:1;}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:1rem;}
+.modal-close{float:right;background:none;border:none;font-size:18px;cursor:pointer;color:var(--color-text-secondary);margin-top:-4px;}
+.tabs{display:flex;gap:4px;margin-bottom:1rem;border-bottom:0.5px solid var(--color-border-tertiary);}
+.tab-btn{background:none;border:none;border-bottom:2px solid transparent;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--color-text-secondary);font-family:var(--font-sans);margin-bottom:-1px;}
+.tab-btn.active{color:#185FA5;border-bottom-color:#185FA5;}
+.tab-btn:hover:not(.active){color:var(--color-text-primary);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.entry-list{margin-bottom:1rem;}
+.entry-item{display:flex;align-items:center;gap:7px;padding:9px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px;}
+.entry-item:last-child{border-bottom:none;}
+.entry-desc{flex:1;color:var(--color-text-primary);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.entry-amt{font-weight:500;min-width:72px;text-align:right;}
+.entry-amt.in{color:#0F6E56;}
+.entry-amt.out{color:#993C1D;}
+.entry-amt.tra{color:#185FA5;}
+.entry-amt.trb{color:#854F0B;}
+.entry-badge{font-size:10px;padding:1px 5px;border-radius:4px;white-space:nowrap;flex-shrink:0;}
+.badge-a{background:#E6F1FB;color:#0C447C;}
+.badge-b{background:#FAEEDA;color:#633806;}
+.badge-rec{background:#EEEDFE;color:#3C3489;}
+@media(prefers-color-scheme:dark){
+  .badge-a{background:#042C53;color:#B5D4F4;}
+  .badge-b{background:#412402;color:#FAC775;}
+  .badge-rec{background:#26215C;color:#CECBF6;}
+}
+.del-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(153,60,29,0.18);border-radius:14px;background:rgba(153,60,29,0.08);color:#993C1D;font-size:13px;font-weight:600;cursor:pointer;transition:background .18s,border-color .18s,color .18s;flex-shrink:0;}
+.del-btn i{font-size:14px;}
+.del-btn:hover{background:rgba(153,60,29,0.14);border-color:#993C1D;color:#7f2e1f;}
+.add-form{display:flex;flex-direction:column;gap:10px;}
+.add-form input,.add-form select{width:100%;padding:10px 12px;border:1px solid rgba(61,84,113,0.18);border-radius:16px;background:var(--color-background-primary);color:var(--color-text-primary);font-size:14px;font-family:var(--font-sans);}
+.add-form input:focus,.add-form select:focus{outline:none;border-color:#185FA5;box-shadow:0 0 0 4px rgba(24,95,165,0.12);}
+.rec-interval-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.add-btn{padding:12px;border:none;border-radius:16px;background:#185FA5;color:#fff;font-size:14px;cursor:pointer;font-family:var(--font-sans);font-weight:600;box-shadow:0 14px 30px rgba(24,95,165,0.18);}
+.add-btn:hover{background:#154f8d;}
+.modal-totals{margin-top:1rem;padding-top:1rem;border-top:0.5px solid var(--color-border-secondary);display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mt-item .mt-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:2px;}
+.mt-item .mt-val{font-weight:600;font-size:14px;}
+.rec-list-item{display:flex;align-items:flex-start;gap:7px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px;}
+.rec-list-item:last-child{border-bottom:none;}
+.rec-info{flex:1;}
+.rec-name{font-weight:600;color:var(--color-text-primary);}
+.rec-meta{color:var(--color-text-secondary);font-size:11px;margin-top:2px;}
+.empty-msg{font-size:12px;color:var(--color-text-secondary);padding:0.5rem 0;}
+.loading-msg{text-align:center;padding:2rem;color:var(--color-text-secondary);font-size:14px;}
+.hint{font-size:11px;color:var(--color-text-secondary);margin-top:4px;}
+
+body{
+background:#b4ccec;
+}
+.wrap{
+max-width:1200px;
+margin:auto;
+padding:20px;
+}
+.header{
+background:linear-gradient(135deg,#0d47a1,#1976d2);
+padding:20px;
+border-radius:24px;
+color:white;
+box-shadow:0 12px 30px rgba(0,0,0,.15);
+}
+.month-title,.save-status,.nav-btn{color:white !important;}
+.nav-btn{
+background:rgba(255,255,255,.15)!important;
+border:none!important;
+border-radius:14px!important;
+backdrop-filter:blur(6px);
+}
+.summary-top,.balance-bar{
+gap:16px!important;
+}
+.scard,.bal-card{
+border:none!important;
+border-radius:24px!important;
+box-shadow:0 8px 24px rgba(0,0,0,.08);
+}
+.day-cell{
+border-radius:18px!important;
+min-height:95px!important;
+box-shadow:0 2px 8px rgba(0,0,0,.05);
+}
+.modal{
+width:min(95vw,480px)!important;
+border-radius:24px!important;
+}
+@media(max-width:768px){
+.summary-top{grid-template-columns:1fr!important;}
+.balance-bar{grid-template-columns:1fr!important;}
+.header{flex-direction:column;gap:12px;}
+.month-nav{width:100%;justify-content:center;}
+.cal-grid{gap:6px;}
+.day-cell{min-height:80px!important;padding:8px!important;}
+.bs-val{font-size:22px!important;}
+}
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+
+<div class="wrap" id="app" style="display:none">
+  <div class="header">
+    <div class="month-nav">
+      <button class="nav-btn" onclick="changeMonth(-1)"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+      <span class="month-title" id="month-title"></span>
+      <button class="nav-btn" onclick="changeMonth(1)"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="save-status saved" id="save-status"><i class="ti ti-check" aria-hidden="true"></i> salvo</span>
+      <button class="nav-btn" onclick="openRecModal()"><i class="ti ti-repeat" aria-hidden="true"></i> recorrências</button>
+      <button class="nav-btn" onclick="goToday()"><i class="ti ti-calendar" aria-hidden="true"></i> hoje</button>
+    </div>
+  </div>
+
+  <div class="summary-top">
+    <div class="scard">
+      <div class="scard-label"><i class="ti ti-arrow-up" aria-hidden="true"></i> entradas do mês</div>
+      <div class="scard-val val-in" id="sum-in">R$ 0,00</div>
+    </div>
+    <div class="scard">
+      <div class="scard-label"><i class="ti ti-arrow-down" aria-hidden="true"></i> saídas do mês</div>
+      <div class="scard-val val-out" id="sum-out">R$ 0,00</div>
+    </div>
+    <div class="scard">
+      <div class="scard-label"><i class="ti ti-bank" aria-hidden="true"></i> movimentação B (mês)</div>
+      <div class="scard-val val-b" id="sum-b-mov">R$ 0,00</div>
+    </div>
+  </div>
+
+  <div class="balance-bar">
+    <div class="bal-card a">
+      <div class="bc-label">conta principal</div>
+      <div class="bc-name-row">
+        <input class="bc-name-inp" id="name-a" value="Conta A" onchange="saveNames()"/>
+        <i class="ti ti-pencil" aria-hidden="true" style="font-size:12px;color:#378ADD;"></i>
+      </div>
+      <div class="bal-totals">
+        <div class="bt-item">
+          <div class="bt-lbl">entradas</div>
+          <div class="bt-val pos" id="a-in-tot">R$ 0,00</div>
+        </div>
+        <div class="bt-item">
+          <div class="bt-lbl">saídas</div>
+          <div class="bt-val neg" id="a-out-tot">R$ 0,00</div>
+        </div>
+        <div class="bt-item">
+          <div class="bt-lbl">transferido</div>
+          <div class="bt-val" id="a-tr-tot" style="font-size:13px;">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="bal-saldo">
+        <div class="bs-lbl">saldo acumulado</div>
+        <div class="bs-val" id="bal-a">R$ 0,00</div>
+      </div>
+    </div>
+    <div class="bal-card b">
+      <div class="bc-label">outra conta</div>
+      <div class="bc-name-row">
+        <input class="bc-name-inp" id="name-b" value="Conta B" onchange="saveNames()"/>
+        <i class="ti ti-pencil" aria-hidden="true" style="font-size:12px;color:#EF9F27;"></i>
+      </div>
+      <div class="bal-totals">
+        <div class="bt-item">
+          <div class="bt-lbl">entradas</div>
+          <div class="bt-val pos" id="b-in-tot">R$ 0,00</div>
+        </div>
+        <div class="bt-item">
+          <div class="bt-lbl">saídas</div>
+          <div class="bt-val neg" id="b-out-tot">R$ 0,00</div>
+        </div>
+        <div class="bt-item">
+          <div class="bt-lbl">recebido</div>
+          <div class="bt-val" id="b-tr-tot" style="font-size:13px;">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="bal-saldo">
+        <div class="bs-lbl">saldo acumulado</div>
+        <div class="bs-val" id="bal-b">R$ 0,00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="weekdays">
+    <div class="wd">Dom</div><div class="wd">Seg</div><div class="wd">Ter</div>
+    <div class="wd">Qua</div><div class="wd">Qui</div><div class="wd">Sex</div><div class="wd">Sáb</div>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+  <div class="charts">
+    <div class="chart-card">
+      <div class="chart-title">Conta A — Saldo diário</div>
+      <canvas id="chart-a" class="chart-canvas"></canvas>
+      <div class="chart-tooltip" id="tooltip-a"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Conta B — Saldo diário</div>
+      <canvas id="chart-b" class="chart-canvas"></canvas>
+      <div class="chart-tooltip" id="tooltip-b"></div>
+    </div>
+  </div>
+</div>
+
+<div class="loading-msg" id="loading-msg"><i class="ti ti-loader" aria-hidden="true"></i> carregando dados...</div>
+
+<!-- Modal dia -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModalDirect()" aria-label="fechar"><i class="ti ti-x"></i></button>
+    <h3 id="modal-title"></h3>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-btn-manual" onclick="switchTab('manual',this)">Lançamentos</button>
+      <button class="tab-btn" id="tab-btn-recday" onclick="switchTab('rec-day',this)">Recorrentes do dia</button>
+    </div>
+    <div class="tab-panel active" id="tab-manual">
+      <div class="entry-list" id="entry-list"></div>
+      <div class="add-form">
+        <input type="text" id="inp-desc" placeholder="Descrição (ex: salário, aluguel...)"/>
+        <input type="number" id="inp-amt" placeholder="Valor (ex: 1500)" step="0.01" min="0"/>
+        <select id="inp-type">
+          <optgroup id="og-a" label="Conta A">
+            <option value="in">+ Entrada — conta principal</option>
+            <option value="out">− Saída — conta principal</option>
+            <option value="toB">→ Transferir para outra conta</option>
+          </optgroup>
+          <optgroup id="og-b" label="Conta B">
+            <option value="inB">+ Entrada — outra conta</option>
+            <option value="outB">− Saída — outra conta</option>
+            <option value="fromB">← Tirar da outra conta</option>
+          </optgroup>
+        </select>
+        <button class="add-btn" onclick="addEntry()"><i class="ti ti-plus" aria-hidden="true"></i> adicionar lançamento</button>
+      </div>
+      <div class="modal-totals">
+        <div class="mt-item">
+          <div class="mt-label" id="modal-label-a">saldo do dia — conta A</div>
+          <div class="mt-val" id="modal-bal-a">R$ 0,00</div>
+        </div>
+        <div class="mt-item">
+          <div class="mt-label" id="modal-label-b">saldo do dia — conta B</div>
+          <div class="mt-val" id="modal-bal-b">R$ 0,00</div>
+        </div>
+      </div>
+    </div>
+    <div class="tab-panel" id="tab-rec-day">
+      <div id="rec-day-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal recorrências -->
+<div class="overlay" id="rec-overlay" onclick="closeRecModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeRecOverlay()" aria-label="fechar"><i class="ti ti-x"></i></button>
+    <h3><i class="ti ti-repeat" aria-hidden="true"></i> Lançamentos recorrentes</h3>
+    <div id="rec-global-list" style="margin-bottom:1rem;"></div>
+    <div class="add-form">
+      <input type="text" id="rec-desc" placeholder="Descrição (ex: aluguel, salário...)"/>
+      <input type="number" id="rec-amt" placeholder="Valor (ex: 1500)" step="0.01" min="0"/>
+      <select id="rec-type">
+        <optgroup id="rec-og-a" label="Conta A">
+          <option value="in">+ Entrada — conta principal</option>
+          <option value="out">− Saída — conta principal</option>
+          <option value="toB">→ Transferir para outra conta</option>
+        </optgroup>
+        <optgroup id="rec-og-b" label="Conta B">
+          <option value="inB">+ Entrada — outra conta</option>
+          <option value="outB">− Saída — outra conta</option>
+          <option value="fromB">← Tirar da outra conta</option>
+        </optgroup>
+      </select>
+      <div class="rec-interval-row">
+        <input type="date" id="rec-start" title="Data de início"/>
+        <select id="rec-freq">
+          <option value="7">semanal (7 dias)</option>
+          <option value="14">quinzenal (14 dias)</option>
+          <option value="30" selected>mensal (30 dias)</option>
+          <option value="60">bimestral (60 dias)</option>
+          <option value="90">trimestral (90 dias)</option>
+          <option value="180">semestral (180 dias)</option>
+          <option value="365">anual (365 dias)</option>
+          <option value="custom">personalizado...</option>
+        </select>
+      </div>
+      <div id="custom-interval-row" style="display:none;">
+        <input type="number" id="rec-custom-days" placeholder="Número de dias entre ocorrências" min="1"/>
+        <div class="hint">ex: 10 = a cada 10 dias</div>
+      </div>
+      <input type="date" id="rec-end" title="Data de término (opcional)"/>
+      <div class="hint"><i class="ti ti-info-circle" aria-hidden="true"></i> data de término é opcional — deixe em branco para sem fim</div>
+      <button class="add-btn" onclick="addRecurrence()"><i class="ti ti-plus" aria-hidden="true"></i> criar recorrência</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB_KEY='fin-db-v1';
+const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+let SQL=null;
+let db=null;
+let cur=new Date();cur.setDate(1);
+let data={};
+let recurrences=[];
+let selKey=null;
+let saveTimer=null;
+const chartPoints={};
+const chartMetadata={};
+
+function fmt(v){return 'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function dkey(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+function parseKey(k){const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);}
+function dateToKey(dt){return dkey(dt.getFullYear(),dt.getMonth(),dt.getDate());}
+function b64ToUint8Array(b64){const bin=atob(b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return arr;}
+function uint8ArrayToB64(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s);}
+
+function setStatus(s,msg){
+  const el=document.getElementById('save-status');
+  el.className='save-status '+s;
+  const icons={saving:'ti-loader',saved:'ti-check',error:'ti-alert-circle'};
+  el.innerHTML=`<i class="ti ${icons[s]}" aria-hidden="true"></i> ${msg}`;
+}
+function createDatabaseTables(){
+  db.run(`
+    CREATE TABLE IF NOT EXISTS entries (
+      key TEXT,
+      idx INTEGER,
+      description TEXT,
+      amt REAL,
+      type TEXT
+    );
+    CREATE TABLE IF NOT EXISTS recurrences (
+      id INTEGER PRIMARY KEY,
+      description TEXT,
+      amt REAL,
+      type TEXT,
+      start TEXT,
+      freq INTEGER,
+      end TEXT
+    );
+    CREATE TABLE IF NOT EXISTS names (
+      name TEXT PRIMARY KEY,
+      value TEXT
+    );
+  `);
+}
+function persistDatabase(){const bytes=db.export();localStorage.setItem(DB_KEY,uint8ArrayToB64(bytes));}
+function syncDatabase(){
+  db.run('DELETE FROM entries; DELETE FROM recurrences; DELETE FROM names;');
+  const insertEntry=db.prepare('INSERT INTO entries (key, idx, description, amt, type) VALUES (?,?,?,?,?)');
+  Object.keys(data).sort().forEach(key=>data[key].forEach((entry,i)=>insertEntry.run([key,i,entry.desc,entry.amt,entry.t])));
+  insertEntry.free();
+  const insertRec=db.prepare('INSERT INTO recurrences (id, description, amt, type, start, freq, end) VALUES (?,?,?,?,?,?,?)');
+  recurrences.forEach(r=>insertRec.run([r.id,r.desc,r.amt,r.t,r.start,r.freq,r.end]));
+  insertRec.free();
+  const insertName=db.prepare('INSERT INTO names (name, value) VALUES (?,?)');
+  insertName.run(['a',document.getElementById('name-a').value||'Conta A']);
+  insertName.run(['b',document.getElementById('name-b').value||'Conta B']);
+  insertName.free();
+  persistDatabase();
+}
+function scheduleDBSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    setStatus('saving','salvando...');
+    try{syncDatabase();setStatus('saved','salvo');}
+    catch(e){setStatus('error','erro ao salvar');}
+  },600);
+}
+function updateNameLabels(na,nb){
+  document.getElementById('og-a').label=na;
+  document.getElementById('og-b').label=nb;
+  document.getElementById('rec-og-a').label=na;
+  document.getElementById('rec-og-b').label=nb;
+  document.getElementById('modal-label-a').textContent=`saldo do dia — ${na}`;
+  document.getElementById('modal-label-b').textContent=`saldo do dia — ${nb}`;
+}
+async function initDatabase(){
+  SQL=await initSqlJs({locateFile:file=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.wasm'});
+  const saved=localStorage.getItem(DB_KEY);
+  if(saved){
+    try{db=new SQL.Database(b64ToUint8Array(saved));}
+    catch(e){db=new SQL.Database();createDatabaseTables();persistDatabase();}
+  } else {
+    db=new SQL.Database();createDatabaseTables();persistDatabase();
+  }
+  loadDatabaseToMemory();
+}
+function loadDatabaseToMemory(){
+  data={};recurrences=[];
+  const entries=db.prepare('SELECT key, description, amt, type FROM entries ORDER BY key, idx');
+  while(entries.step()){const row=entries.getAsObject();if(!data[row.key])data[row.key]=[];data[row.key].push({desc:row.description,amt:row.amt,t:row.type});}
+  entries.free();
+  const recs=db.prepare('SELECT id, description, amt, type, start, freq, end FROM recurrences ORDER BY id');
+  while(recs.step()){const row=recs.getAsObject();recurrences.push({id:row.id,desc:row.description,amt:row.amt,t:row.type,start:row.start,freq:row.freq,end:row.end||null});}
+  recs.free();
+  const names=db.prepare('SELECT name, value FROM names');
+  let na='Conta A', nb='Conta B';
+  while(names.step()){const row=names.getAsObject();if(row.name==='a')na=row.value; if(row.name==='b')nb=row.value;}
+  names.free();
+  document.getElementById('name-a').value=na;
+  document.getElementById('name-b').value=nb;
+  updateNameLabels(na,nb);
+}
+async function saveNames(){
+  const na=document.getElementById('name-a').value||'Conta A';
+  const nb=document.getElementById('name-b').value||'Conta B';
+  updateNameLabels(na,nb);
+  scheduleDBSave();
+}
+async function loadAll(){
+  await initDatabase();
+  document.getElementById('loading-msg').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('rec-start').value=dateToKey(new Date());
+  attachChartTooltip('chart-a');
+  attachChartTooltip('chart-b');
+  render();
+}
+
+function recOccursOn(rec,k){
+  const day=parseKey(k);const start=parseKey(rec.start);
+  if(day<start)return false;
+  if(rec.end&&day>parseKey(rec.end))return false;
+  const diff=Math.round((day-start)/(86400000));
+  return diff%rec.freq===0;
+}
+
+function recTotalsForKey(k){
+  let inA=0,outA=0,toB=0,fromB=0,inB=0,outB=0;
+  recurrences.forEach(r=>{
+    if(!recOccursOn(r,k))return;
+    if(r.t==='in')inA+=r.amt;
+    else if(r.t==='out')outA+=r.amt;
+    else if(r.t==='toB')toB+=r.amt;
+    else if(r.t==='fromB')fromB+=r.amt;
+    else if(r.t==='inB')inB+=r.amt;
+    else if(r.t==='outB')outB+=r.amt;
+  });
+  return{inA,outA,toB,fromB,inB,outB,hasAny:recurrences.some(r=>recOccursOn(r,k))};
+}
+
+function dayTotals(k){
+  const e=data[k]||[];
+  const rc=recTotalsForKey(k);
+  const inA =e.filter(x=>x.t==='in'  ).reduce((s,x)=>s+x.amt,0)+rc.inA;
+  const outA=e.filter(x=>x.t==='out' ).reduce((s,x)=>s+x.amt,0)+rc.outA;
+  const toB =e.filter(x=>x.t==='toB' ).reduce((s,x)=>s+x.amt,0)+rc.toB;
+  const fromB=e.filter(x=>x.t==='fromB').reduce((s,x)=>s+x.amt,0)+rc.fromB;
+  const inB =e.filter(x=>x.t==='inB' ).reduce((s,x)=>s+x.amt,0)+rc.inB;
+  const outB=e.filter(x=>x.t==='outB').reduce((s,x)=>s+x.amt,0)+rc.outB;
+  return{
+    inA,outA,toB,fromB,inB,outB,
+    balA:inA-outA-toB+fromB,
+    balB:inB-outB+toB-fromB,
+    manualCount:(data[k]||[]).length,
+    hasRec:rc.hasAny
+  };
+}
+
+// calcula os totais apenas para o mês exibido
+function monthBalance(y,m){
+  const endDate=new Date(y,m+1,0);
+  endDate.setHours(0,0,0,0);
+  let totInA=0,totOutA=0,totToB=0,totFromB=0,totInB=0,totOutB=0;
+  for(let d=1;d<=endDate.getDate();d++){
+    const k=dkey(y,m,d);
+    const t=dayTotals(k);
+    totInA+=t.inA;
+    totOutA+=t.outA;
+    totToB+=t.toB;
+    totFromB+=t.fromB;
+    totInB+=t.inB;
+    totOutB+=t.outB;
+  }
+  return{
+    cA:totInA-totOutA-totToB+totFromB,
+    cB:totInB-totOutB+totToB-totFromB,
+    totInA,totOutA,totTrA:totToB-totFromB,
+    totInB,totOutB,totTrB:totToB-totFromB
+  };
+}
+
+function getMonthlyDailyBalances(y,m){
+  const days=new Date(y,m+1,0).getDate();
+  let balanceA=0, balanceB=0;
+  const valuesA=[], valuesB=[], labels=[];
+  for(let d=1;d<=days;d++){
+    const k=dkey(y,m,d);
+    const t=dayTotals(k);
+    balanceA += t.balA;
+    balanceB += t.balB;
+    labels.push(String(d));
+    valuesA.push(balanceA);
+    valuesB.push(balanceB);
+  }
+  return {labels, valuesA, valuesB};
+}
+
+function drawTrendChart(canvasId, labels, values, label){
+  const canvas=document.getElementById(canvasId);
+  if(!canvas) return;
+  const rect=canvas.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=Math.max(0,rect.width*dpr);
+  canvas.height=Math.max(0,rect.height*dpr);
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const width=rect.width;
+  const height=rect.height;
+  const padding=32;
+  ctx.clearRect(0,0,width,height);
+  if(!values.length) return;
+  const minVal=Math.min(...values,0);
+  const maxVal=Math.max(...values,0);
+  const range=maxVal===minVal?Math.abs(maxVal)||1:maxVal-minVal;
+  const innerWidth=width-2*padding;
+  const innerHeight=height-2*padding;
+  const xForIndex=i=>padding + (innerWidth * (values.length===1?0:i/(values.length-1)));
+  const yForValue=v=>padding + innerHeight * (1 - (v-minVal)/range);
+
+  ctx.strokeStyle='rgba(0,0,0,0.08)';
+  ctx.lineWidth=1;
+  for(let i=0;i<5;i++){
+    const y=padding + (innerHeight/4)*i;
+    ctx.beginPath();
+    ctx.moveTo(padding, y);
+    ctx.lineTo(width-padding, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle='rgba(0,0,0,0.65)';
+  ctx.font='12px var(--font-sans)';
+  ctx.fillText(label, padding, 18);
+  ctx.fillStyle='rgba(0,0,0,0.45)';
+  ctx.textAlign='right';
+  for(let i=0;i<5;i++){
+    const y=padding + (innerHeight/4)*i;
+    const value=maxVal - (range/4)*i;
+    ctx.fillText(fmt(value), padding - 8, y + 4);
+  }
+  ctx.textAlign='center';
+  ctx.fillStyle='rgba(0,0,0,0.45)';
+  const labelCount=Math.min(5, labels.length);
+  for(let i=0;i<labelCount;i++){
+    const idx=Math.round(i*(labels.length-1)/(labelCount-1||1));
+    const x=xForIndex(idx);
+    ctx.fillText(labels[idx], x, height - 10);
+  }
+  for(let i=0;i<values.length-1;i++){
+    const x1=xForIndex(i);
+    const x2=xForIndex(i+1);
+    const y1=yForValue(values[i]);
+    const y2=yForValue(values[i+1]);
+    ctx.strokeStyle=values[i+1]>=values[i]?'#0F6E56':'#993C1D';
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  ctx.fillStyle='rgba(255,255,255,1)';
+  ctx.strokeStyle='rgba(0,0,0,0.15)';
+  const points=[];
+  values.forEach((value,i)=>{
+    const x=xForIndex(i);
+    const y=yForValue(value);
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    points.push({x,y,index:i,value});
+  });
+  chartPoints[canvasId]=points;
+}
+
+function updateCharts(y,m){
+  chartMetadata['chart-a']={y,m,account:'A'};
+  chartMetadata['chart-b']={y,m,account:'B'};
+  const {labels, valuesA, valuesB}=getMonthlyDailyBalances(y,m);
+  drawTrendChart('chart-a', labels, valuesA, 'Conta A');
+  drawTrendChart('chart-b', labels, valuesB, 'Conta B');
+}
+
+function getAccountDaySummary(account, totals){
+  if(account==='A'){
+    return {in:totals.inA + totals.fromB, out:totals.outA + totals.toB, total:totals.balA};
+  }
+  return {in:totals.inB + totals.toB, out:totals.outB + totals.fromB, total:totals.balB};
+}
+
+function handleChartHover(canvasId, event){
+  const meta=chartMetadata[canvasId];
+  const tooltip=document.getElementById(`tooltip-${canvasId.split('-')[1]}`);
+  const canvas=document.getElementById(canvasId);
+  if(!meta||!tooltip||!canvas) return;
+  const chartCard=canvas.closest('.chart-card');
+  const canvasRect=canvas.getBoundingClientRect();
+  const cardRect=chartCard.getBoundingClientRect();
+  const offsetX=event.clientX-canvasRect.left;
+  const offsetY=event.clientY-canvasRect.top;
+  const points=chartPoints[canvasId]||[];
+  let nearest=null;
+  let best=Infinity;
+  points.forEach(pt=>{
+    const dx=pt.x-offsetX;
+    const dy=pt.y-offsetY;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<best){best=dist;nearest=pt;}
+  });
+  if(!nearest||best>14){tooltip.classList.remove('visible');return;}
+  const day=nearest.index+1;
+  const totals=dayTotals(dkey(meta.y,meta.m,day));
+  const summary=getAccountDaySummary(meta.account, totals);
+  tooltip.innerHTML=`<div class="tooltip-day">Dia ${day}</div><div>Entradas: ${fmt(summary.in)}</div><div>Saídas: ${fmt(summary.out)}</div><div>Total: ${fmt(summary.total)}</div>`;
+  const left=Math.min(Math.max(canvasRect.left - cardRect.left + offsetX + 18, 12), cardRect.width-12);
+  const top=Math.max(canvasRect.top - cardRect.top + offsetY - 10, 12);
+  tooltip.style.left=`${left}px`;
+  tooltip.style.top=`${top}px`;
+  tooltip.classList.add('visible');
+}
+
+function attachChartTooltip(canvasId){
+  const canvas=document.getElementById(canvasId);
+  if(!canvas) return;
+  canvas.addEventListener('mousemove', event=>handleChartHover(canvasId, event));
+  canvas.addEventListener('mouseleave', ()=>{const tooltip=document.getElementById(`tooltip-${canvasId.split('-')[1]}`);if(tooltip)tooltip.classList.remove('visible');});
+}
+
+function render(){
+  const y=cur.getFullYear(),m=cur.getMonth();
+  document.getElementById('month-title').textContent=MONTHS[m]+' '+y;
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  const today=new Date();
+  const grid=document.getElementById('cal-grid');
+  grid.innerHTML='';
+  let sumIn=0,sumOut=0,sumBmov=0;
+  for(let i=0;i<first;i++){const c=document.createElement('div');c.className='day-cell empty';grid.appendChild(c);}
+  for(let d=1;d<=days;d++){
+    const k=dkey(y,m,d);
+    const{inA,outA,toB,fromB,inB,balA,balB,manualCount,hasRec}=dayTotals(k);
+    sumIn+=inA;sumOut+=outA;sumBmov+=inB+toB;
+    const c=document.createElement('div');
+    const hasAny=manualCount>0||hasRec;
+    c.className='day-cell'+(hasAny?' has-data':'');
+    const isToday=today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d;
+    if(isToday)c.classList.add('today');
+    let html=`<div class="day-num">${d}${hasRec?'<span style="color:#534AB7;font-size:9px;margin-left:2px">↻</span>':''}</div>`;
+    if(inA>0) html+=`<div class="day-in"><i class="ti ti-arrow-up" aria-hidden="true"></i>${fmt(inA)}</div>`;
+    if(outA>0)html+=`<div class="day-out"><i class="ti ti-arrow-down" aria-hidden="true"></i>${fmt(outA)}</div>`;
+    if(toB>0) html+=`<div class="day-tra"><i class="ti ti-arrow-right" aria-hidden="true"></i>B ${fmt(toB)}</div>`;
+    if(fromB>0)html+=`<div class="day-trb"><i class="ti ti-arrow-left" aria-hidden="true"></i>B ${fmt(fromB)}</div>`;
+    if(hasAny){
+      html+=`<div class="day-bal"><span style="color:#185FA5">A${balA>=0?'+':'−'}${fmt(balA)}</span> <span style="color:#854F0B">B${balB>=0?'+':'−'}${fmt(balB)}</span></div>`;
+    }
+    c.innerHTML=html;
+    c.onclick=()=>openModal(k,d,m,y);
+    grid.appendChild(c);
+  }
+  document.getElementById('sum-in').textContent=fmt(sumIn);
+  document.getElementById('sum-out').textContent=fmt(sumOut);
+  document.getElementById('sum-b-mov').textContent=fmt(sumBmov);
+
+  const{cA,cB,totInA,totOutA,totTrA,totInB,totOutB,totTrB}=monthBalance(y,m);
+  updateCharts(y,m);
+
+  // Conta A breakdown
+  document.getElementById('a-in-tot').textContent=fmt(totInA);
+  document.getElementById('a-out-tot').textContent=fmt(totOutA);
+  const trAel=document.getElementById('a-tr-tot');
+  trAel.textContent=(totTrA>=0?'−':'+')+'  '+fmt(totTrA);
+  trAel.style.color=totTrA>0?'#993C1D':totTrA<0?'#0F6E56':'var(--color-text-secondary)';
+
+  const balAel=document.getElementById('bal-a');
+  balAel.textContent=(cA<0?'−':'')+fmt(cA);
+  balAel.className='bs-val'+(cA<0?' neg':'');
+
+  // Conta B breakdown
+  document.getElementById('b-in-tot').textContent=fmt(totInB);
+  document.getElementById('b-out-tot').textContent=fmt(totOutB);
+  const trBel=document.getElementById('b-tr-tot');
+  trBel.textContent=(totTrB>=0?'+':'−')+'  '+fmt(totTrB);
+  trBel.style.color=totTrB>0?'#0F6E56':totTrB<0?'#993C1D':'var(--color-text-secondary)';
+
+  const balBel=document.getElementById('bal-b');
+  balBel.textContent=(cB<0?'−':'')+fmt(cB);
+  balBel.className='bs-val'+(cB<0?' neg':'');
+}
+
+const typeLabel={in:'Entrada A',out:'Saída A',toB:'→ para B',fromB:'← da B',inB:'Entrada B',outB:'Saída B'};
+const typeClass={in:'in',out:'out',toB:'tra',fromB:'trb',inB:'tra',outB:'trb'};
+const typeSign={in:'+',out:'−',toB:'→',fromB:'←',inB:'+',outB:'−'};
+const typeBadge={in:'a',out:'a',toB:'a',fromB:'b',inB:'b',outB:'b'};
+const freqLabel={7:'semanal',14:'quinzenal',30:'mensal',60:'bimestral',90:'trimestral',180:'semestral',365:'anual'};
+
+function openModal(k,d,m,y){
+  selKey=k;
+  document.getElementById('modal-title').textContent=`${d} de ${MONTHS[m]} de ${y}`;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-btn-manual').classList.add('active');
+  document.getElementById('tab-manual').classList.add('active');
+  renderEntries();
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('inp-desc').focus(),50);
+}
+
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(tab==='rec-day')renderRecDay();
+}
+
+function renderEntries(){
+  const entries=data[selKey]||[];
+  const list=document.getElementById('entry-list');
+  if(!entries.length){
+    list.innerHTML='<p class="empty-msg">Nenhum lançamento manual ainda.</p>';
+  }else{
+    list.innerHTML=entries.map((e,i)=>`
+      <div class="entry-item">
+        <span class="entry-badge badge-${typeBadge[e.t]}">${typeLabel[e.t]}</span>
+        <span class="entry-desc">${e.desc}</span>
+        <span class="entry-amt ${typeClass[e.t]}">${typeSign[e.t]} ${fmt(e.amt)}</span>
+        <button class="del-btn" onclick="event.stopPropagation();delEntry(${i})" aria-label="remover"><i class="ti ti-trash"></i>Excluir</button>
+      </div>`).join('');
+  }
+  updateModalTotals();
+}
+
+function renderRecDay(){
+  const recs=recurrences.filter(r=>recOccursOn(r,selKey));
+  const el=document.getElementById('rec-day-list');
+  if(!recs.length){el.innerHTML='<p class="empty-msg">Nenhuma recorrência neste dia.</p>';return;}
+  el.innerHTML=recs.map(r=>{
+    const idx=recurrences.findIndex(x=>x.id===r.id);
+    return `
+      <div class="rec-list-item">
+        <span class="entry-badge badge-rec"><i class="ti ti-repeat" aria-hidden="true"></i> ${freqLabel[r.freq]||'a cada '+r.freq+'d'}</span>
+        <div class="rec-info">
+          <div class="rec-name">${r.desc}</div>
+          <div class="rec-meta">${typeLabel[r.t]} · desde ${r.start}${r.end?' até '+r.end:''}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="entry-amt ${typeClass[r.t]}" style="font-size:12px;">${typeSign[r.t]} ${fmt(r.amt)}</span>
+          <button class="del-btn" onclick="event.stopPropagation();delRecurrence(${idx})" aria-label="remover"><i class="ti ti-trash"></i>Excluir</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function updateModalTotals(){
+  const{balA,balB}=dayTotals(selKey);
+  const ma=document.getElementById('modal-bal-a');
+  const mb=document.getElementById('modal-bal-b');
+  ma.textContent=(balA>=0?'+':'−')+' '+fmt(balA);
+  ma.style.color=balA>=0?'#185FA5':'#993C1D';
+  mb.textContent=(balB>=0?'+':'−')+' '+fmt(balB);
+  mb.style.color=balB>=0?'#854F0B':'#993C1D';
+}
+
+function addEntry(){
+  const desc=document.getElementById('inp-desc').value.trim();
+  const amt=parseFloat(document.getElementById('inp-amt').value);
+  const t=document.getElementById('inp-type').value;
+  if(!amt||amt<=0)return;
+  if(!data[selKey])data[selKey]=[];
+  data[selKey].push({desc:desc||'—',amt,t});
+  document.getElementById('inp-desc').value='';
+  document.getElementById('inp-amt').value='';
+  renderEntries();render();scheduleDBSave();
+}
+function delEntry(i){
+  data[selKey].splice(i,1);
+  if(!data[selKey].length)delete data[selKey];
+  renderEntries();render();scheduleDBSave();
+}
+
+function openRecModal(){
+  renderRecGlobal();
+  document.getElementById('rec-overlay').classList.add('open');
+}
+function closeRecModal(e){if(e.target===document.getElementById('rec-overlay'))closeRecOverlay();}
+function closeRecOverlay(){document.getElementById('rec-overlay').classList.remove('open');}
+
+function renderRecGlobal(){
+  const el=document.getElementById('rec-global-list');
+  if(!recurrences.length){el.innerHTML='<p class="empty-msg">Nenhuma recorrência cadastrada ainda.</p>';return;}
+  el.innerHTML=recurrences.map((r,i)=>`
+    <div class="rec-list-item">
+      <span class="entry-badge badge-rec"><i class="ti ti-repeat" aria-hidden="true"></i> ${freqLabel[r.freq]||'a cada '+r.freq+'d'}</span>
+      <div class="rec-info">
+        <div class="rec-name">${r.desc}</div>
+        <div class="rec-meta">${typeLabel[r.t]} · ${fmt(r.amt)} · desde ${r.start}${r.end?' até '+r.end:''}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="entry-amt ${typeClass[r.t]}" style="font-size:12px;">${typeSign[r.t]} ${fmt(r.amt)}</span>
+        <button class="del-btn" onclick="event.stopPropagation();delRecurrence(${i})" aria-label="remover"><i class="ti ti-trash"></i>Excluir</button>
+      </div>
+    </div>`).join('');
+}
+
+function addRecurrence(){
+  const desc=document.getElementById('rec-desc').value.trim();
+  const amt=parseFloat(document.getElementById('rec-amt').value);
+  const t=document.getElementById('rec-type').value;
+  const start=document.getElementById('rec-start').value;
+  const freqVal=document.getElementById('rec-freq').value;
+  const freq=freqVal==='custom'?parseInt(document.getElementById('rec-custom-days').value):parseInt(freqVal);
+  const end=document.getElementById('rec-end').value||null;
+  if(!desc||!amt||amt<=0||!start||!freq||freq<1)return;
+  recurrences.push({id:Date.now(),desc,amt,t,start,freq,end});
+  document.getElementById('rec-desc').value='';
+  document.getElementById('rec-amt').value='';
+  document.getElementById('rec-end').value='';
+  renderRecGlobal();render();scheduleDBSave();
+}
+function delRecurrence(i){
+  recurrences.splice(i,1);
+  renderRecGlobal();render();scheduleDBSave();
+}
+
+document.getElementById('rec-freq').addEventListener('change',function(){
+  document.getElementById('custom-interval-row').style.display=this.value==='custom'?'block':'none';
+});
+function closeModal(e){if(e.target===document.getElementById('overlay'))closeModalDirect();}
+function closeModalDirect(){document.getElementById('overlay').classList.remove('open');selKey=null;}
+document.getElementById('inp-amt').addEventListener('keydown',e=>{if(e.key==='Enter')addEntry();});
+document.getElementById('inp-desc').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('inp-amt').focus();});
+function changeMonth(d){cur.setMonth(cur.getMonth()+d);render();}
+function goToday(){cur=new Date();cur.setDate(1);render();}
+
+window.addEventListener('resize',()=>{if(document.getElementById('app').style.display==='block')render();});
+
+loadAll();
+</script>
